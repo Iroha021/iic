@@ -21,7 +21,6 @@
 #include "i2c.h"
 #include "usart.h"
 #include "gpio.h"
-#include "aht20.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
@@ -46,6 +45,8 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
+uint8_t state = 0; // 0: idle, 1: measuring, 2: data ready, 3:data reading, 4.reading complete
+
 
 /* USER CODE END PV */
 
@@ -104,15 +105,38 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-    AHT20_ReadData(&temperature, &humidity);
-    sprintf(message, "Temperature: %.2f C, Humidity: %.2f %%\r\n", temperature, humidity);
-    HAL_UART_Transmit(&huart2, (uint8_t*)message, strlen(message), HAL_MAX_DELAY);
-    HAL_Delay(1000);
-    /* USER CODE END WHILE */
+      if(state == 0)
+      {
+          AHT20_Measure();
+          state = 1;
+      }
 
-    /* USER CODE BEGIN 3 */
-  }
+      else if(state == 2)
+      {
+          HAL_Delay(75);
+          AHT20_Read();
+          state = 3;
+      }
+      
+      else if(state == 4)
+      {
+          AHT20_Analyse(&temperature, &humidity);
+          sprintf(message, "Temperature: %.2f C, Humidity: %.2f %%\r\n", temperature, humidity);
+          HAL_UART_Transmit(&huart2, (uint8_t*)message, strlen(message), HAL_MAX_DELAY);
+
+          HAL_Delay(1000);
+          aht20State = 0;
+      }
+  //   AHT20_ReadData(&temperature, &humidity);
+  //   sprintf(message, "Temperature: %.2f C, Humidity: %.2f %%\r\n", temperature, humidity);
+  //   HAL_UART_Transmit(&huart2, (uint8_t*)message, strlen(message), HAL_MAX_DELAY);
+  //   HAL_Delay(1000);
+  //   /* USER CODE END WHILE */
+
+  //   /* USER CODE BEGIN 3 */
+  // }
   /* USER CODE END 3 */
+}
 }
 
 /**
